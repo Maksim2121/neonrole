@@ -89,8 +89,9 @@ export function ChatPage({ character, lorebooks, personas, onBack, onChatsChange
             lorebookEntries: matchedLore,
           });
           setAiError(null);
-        } catch {
-          setAiError('Не удалось получить ответ от ИИ. Проверьте Base URL, ключ и модель в настройках ИИ.');
+        } catch (err) {
+          const detail = err instanceof Error && err.message ? err.message : String(err);
+          setAiError(`Не удалось получить ответ от ИИ. ${detail} Проверьте Base URL, ключ и модель в настройках ИИ.`);
           replyText = generateReply(text, {
             ...personaContext,
             lorebookEntries: lorebook?.entries ?? [],

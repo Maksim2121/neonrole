@@ -51,7 +51,7 @@ export async function generateAiReply(
   history: HistoryMessage[],
   ctx: AiContext,
 ): Promise<string> {
-  const url = `${settings.baseUrl.trim().replace(/\/+$/, '')}/v1/chat/completions`;
+  const url = `${settings.baseUrl.trim().replace(/\/+$/, '')}/chat/completions`;
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -65,7 +65,19 @@ export async function generateAiReply(
   });
 
   if (!response.ok) {
-    throw new Error(`AI request failed (${response.status})`);
+    const errorBody = await response.text().catch(() => '');
+    let serverMessage = errorBody;
+    try {
+      const parsed = JSON.parse(errorBody) as { error?: { message?: unknown } | string; message?: unknown };
+      if (typeof parsed.error === 'string') serverMessage = parsed.error;
+      else if (typeof parsed.error?.message === 'string') serverMessage = parsed.error.message;
+      else if (typeof parsed.message === 'string') serverMessage = parsed.message;
+    } catch {
+      // not JSON — show the raw body
+    }
+    throw new Error(
+      `Ошибка API ${response.status}: ${serverMessage || response.statusText || 'сервер не вернул описание'}`,
+    );
   }
 
   const data = (await response.json()) as {
