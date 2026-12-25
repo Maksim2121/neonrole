@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { BookOpen, Plus, Trash2, Loader2, KeyRound } from 'lucide-react';
-import { supabase } from '@/lib/supabase';
+import { createLorebook } from '@/lib/api';
 import type { Lorebook } from '@/lib/types';
 
 interface LorebooksPageProps {
@@ -32,12 +32,7 @@ export function LorebooksPage({ lorebooks, onChanged }: LorebooksPageProps) {
       const clean = entries
         .filter((en) => en.key.trim() && en.content.trim())
         .map((en) => ({ keys: en.key.split(',').map((k) => k.trim()).filter(Boolean), content: en.content.trim() }));
-      const { error: dbError } = await supabase.from('lorebooks').insert({
-        title: title.trim(),
-        description: description.trim(),
-        entries: clean,
-      });
-      if (dbError) throw dbError;
+      await createLorebook({ title: title.trim(), description: description.trim(), entries: clean });
       setTitle('');
       setDescription('');
       setEntries([{ key: '', content: '' }]);
