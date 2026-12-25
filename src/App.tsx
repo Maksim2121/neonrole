@@ -9,6 +9,7 @@ import { PersonasPage } from '@/pages/PersonasPage';
 import { LorebooksPage } from '@/pages/LorebooksPage';
 import { FavoritesPage, MyChatsPage } from '@/pages/CollectionPages';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { getStarterCharacters } from '@/lib/fallbackCharacters';
 import {
   addFavorite,
   fetchCharacters,
@@ -47,9 +48,22 @@ function Shell() {
   const [loading, setLoading] = useState(true);
 
   const loadPublic = useCallback(async () => {
-    const [characters, lorebooks] = await Promise.all([fetchCharacters(), fetchLorebooks()]);
-    setData((d) => ({ ...d, characters, lorebooks }));
-    setLoading(false);
+    try {
+      const [characters, lorebooks] = await Promise.all([fetchCharacters(), fetchLorebooks()]);
+      if (characters.length === 0) {
+        setData((d) => ({ ...d, characters: getStarterCharacters(), lorebooks }));
+      } else {
+        setData((d) => ({ ...d, characters, lorebooks }));
+      }
+    } catch {
+      setData((d) => ({
+        ...d,
+        characters: getStarterCharacters(),
+        lorebooks: d.lorebooks.length > 0 ? d.lorebooks : [],
+      }));
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   const loadPrivate = useCallback(async () => {
